@@ -15,6 +15,12 @@ const opposed=[
 ]
 const visitors=/観光客|旅行者|観光の人|旅行に来|初めて来|訪れた人/
 const residents=/地元の|地元民|住民|市民|暮らす人|住んで|住む人/
+const comparisonAxes=[
+ [/暑い|暑く|蒸し暑|熱い|暑さ|冷房がない|空調が弱/,/涼し|冷房が効|冷た|冷える/],
+ [/うるさ|にぎわ|賑わ|騒がし|騒音|活気/,/静か|静けさ|落ち着/],
+ [/通勤|出社|オフィス勤務/,/在宅勤務|リモートワーク|テレワーク/],
+ [/オンライン|遠隔参加/,/対面|オフライン|現地参加/]
+]
 const regional=s=>/箱根|湯本|芦ノ湖|大涌谷|強羅|仙石原/.test(s)?1:/熱海|サンビーチ|来宮神社|來宮神社/.test(s)?2:0
 function views(a,b){
  const x=a.words,y=b.words
@@ -22,8 +28,14 @@ function views(a,b){
  const places=regional(x)*regional(y)===2
  const parallel=places&&[x,y].every(s=>/(?:は|なら|といえば|の方|のほう|対して|一方で).{2,}/.test(s))
  if(parallel)return true
+ // A discourse marker can introduce an unrelated subject. Look for a
+ // shared object, an explicit pair of perspectives or a comparable axis.
+ const signal=b.cue==='contrast'||b.cue==='but'
+ if(signal&&comparisonAxes.some(([u,v])=>u.test(x)&&v.test(y)||u.test(y)&&v.test(x)))return true
  if(!(people||common(a,b)||places))return false
- if(b.cue==='but')return true
+ if(signal)return true
+ // An answer to an issue ("too few" / "add more") is not dissent.
+ if(a.role==='issue'&&b.role==='idea')return false
  return opposed.some(([u,v])=>u.test(x)&&v.test(y)||u.test(y)&&v.test(x))
 }
 // Distinct pictures and objects help find the references of "both". Bare
@@ -43,7 +55,7 @@ function joined(cur,recent,prior){
   refs=pool.slice(-2)
  }else if(explicit&&refs.length<2&&together){
   const [a,b]=pool.slice(-2)
-  if(common(a,b)||[a,b].every(n=>n.role==='idea')||/組み合わせ|共通|一枚に|ひとつに|一つに/.test(cur.words))refs=[a,b]
+  if(common(a,b)&&[a,b].every(n=>n.role==='idea'))refs=[a,b]
  }
  if(refs.length<2)return null
  const b=refs.at(-1)
@@ -75,16 +87,20 @@ export function readRelations(events,topics,timeline){
  }
  for(const [i,e] of events.entries()){
   const step=timeline[i],f=facts.get(step.fact)
-  if(step.round!==round){
+  if(step.round!==round||e.interrupted){
    round=step.round;recent=[];branches.clear();latest.clear();byTopic.clear();roots.clear();answers.clear()
   }
-  if(e.uncertain){recent=[];continue}
+  if(e.uncertain){
+   recent=[];branches.clear();latest.clear();byTopic.clear();roots.clear();answers.clear()
+   continue
+  }
   const cur={id:e.id,words:e.words,key:f.key,role:f.role,terms:f.terms,round,seq:e.seq,cue:e.cue||cueOf(e.words)}
   const prev=recent.at(-1),own=byTopic.get(cur.id)
   const direct=latest.get(step.replyTo)
-  const begin=direct||roots.get(cur.id)
+  const root=roots.get(cur.id)
+  const begin=direct||(root&&cur.seq-root.seq<=10?root:null)
   const candidates=prev&&cur.cue==='contrast'?recent.slice(-4).reverse():recent.slice(-1)
-  const other=candidates.find(n=>n.key!==cur.key&&(cur.cue==='contrast'||views(n,cur)))
+  const other=candidates.find(n=>n.key!==cur.key&&views(n,cur))
   const history=answers.get(cur.key)||[]
   if(direct?.role==='issue'&&f.role==='idea'&&!history.some(h=>h.key===direct.key)){
    history.push(direct);answers.set(cur.key,history)
@@ -99,10 +115,10 @@ export function readRelations(events,topics,timeline){
    if(target)link('offer',[target],[cur],'answer')
   }else if(cur.role==='idea'||cur.cue==='alternative'){
    let origin=begin
-   if(!origin&&cur.cue==='alternative'&&prev){
+   if(!origin&&cur.cue==='alternative'&&prev&&common(prev,cur)){
     origin=roots.get(prev.id)||recent.slice(0,-1).reverse().find(n=>n.id===prev.id&&n.role!=='idea')
    }
-   if(!origin&&cur.cue==='follow')origin=prev
+   if(!origin&&cur.cue==='follow'&&prev&&common(prev,cur))origin=prev
    if(origin&&origin.key!==cur.key){
     link('reply',[origin],[cur],direct?'answer':'continuation')
     if(origin.role==='issue'||origin.role==='observation'){
@@ -121,7 +137,7 @@ export function readRelations(events,topics,timeline){
    if(base.key!==cur.key)link('return',[base],[cur],cur.cue==='return'||e.anchor?'named-return':'resumed')
   }
   if(!other&&!merge&&(cur.role==='issue'||cur.role==='observation'&&(!roots.has(cur.id)||own?.role!=='observation')))roots.set(cur.id,cur)
-  latest.set(cur.key,cur);byTopic.set(cur.id,cur)
+  latest.set(cur.seq,cur);byTopic.set(cur.id,cur)
   if(recent.length>=10)recent.shift()
   recent.push(cur)
  }

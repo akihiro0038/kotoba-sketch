@@ -28,9 +28,14 @@ const topicWindows=[
  [35,64,280,256],[336,74,282,269],[627,48,263,302],[915,58,318,286],
  [35,358,271,286],[315,370,304,270],[634,362,276,279],[911,364,321,274],
  [23,676,290,264],[329,654,276,284],[611,662,306,271],[927,661,296,276],
- [6,960,306,277],[315,975,309,269],[628,944,269,297],[902,960,322,276]
+ [6,960,306,277],[315,975,309,269],[628,944,269,297],[902,960,322,276],
+ // everyday objects, work and public facilities
+ [11,18,280,290],[323,45,281,254],[621,29,303,280],[942,15,308,305],
+ [3,347,294,275],[313,340,306,277],[654,329,273,286],[966,346,258,257],
+ [1,651,296,286],[303,648,313,287],[621,661,316,268],[940,661,314,267],
+ [5,982,298,257],[342,965,247,270],[626,974,307,273],[941,962,308,284]
 ]
-export const drawings=['odawara','life','town','speakers','journey','harbor','streets','neighbors','ideas','landmarks','keepsakes','hometown','festivities','portraits','facades','hakone-atami','everyday','coast','tide','topics']
+export const drawings=['odawara','life','town','speakers','journey','harbor','streets','neighbors','ideas','landmarks','keepsakes','hometown','festivities','portraits','facades','hakone-atami','everyday','coast','tide','topics','objects']
 // Reveal a new illustration in successive passes, each along a slightly
 // different oblique line. The original drawing itself never stretches.
 function trace(c,w,h,t){

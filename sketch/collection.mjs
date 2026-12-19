@@ -105,6 +105,7 @@ function assign(data,roundIndex,offset){
  const books=/図書|読書|絵本|書籍|本の貸/.test(data.theme||'')||data.entries.some(e=>/図書|読書|絵本|書籍|本の貸/.test(e.text))
  const context=data.entries.map((entry,i)=>({entry,info:inspect(entry.text),i,books,round:roundIndex+1,seq:offset+i+1}))
  const roots=repeatedRoots(context)
+ const rootLabels=new Set(roots.values())
  const positions=new Map()
  for(const {info,i,entry} of context)if(!info.ambiguous&&!entry.weak&&!entry.group)for(const key of info.keys){
   if(!positions.has(key))positions.set(key,[])
@@ -128,13 +129,22 @@ function assign(data,roundIndex,offset){
    const list=positions.get(key)
    return list?.length>1&&(list.length>8||list.some(n=>n!==i&&Math.abs(n-i)<=5))
   }
-  const match=info.terms.find(t=>correlate(t.word)&&t.weight>=1.65)
+  const match=info.terms.find(t=>!t.part&&!vaguePart.test(t.word)&&t.weight>=1.65&&(correlate(t.word)||rootLabels.has(t.word)))
   const candidate=match||info.terms.find(t=>t.weight>=3)
   const provisional=(info.ambiguous||entry.weak)&&!entry.edited
   let name=strong?.title
   let reason=strong?'発言中の「'+strong.match+'」':''
   if(!name||strong.broad&&candidate&&match&&!strong.match.includes(candidate.word)){
    if(candidate){name=candidate.word;reason=match?'近くの発言にも「'+name+'」':'話題の中心語「'+name+'」'}
+  }
+  // A specific repeated object can outrank a contextual word, such as
+  // 「給水所」 in 「マラソンの給水所が混む」. The picture uses the same
+  // supporting object, unless the speaker used a more precise action.
+  if(match&&match.weight>=3&&match.word.length>=3&&!strong?.match.includes(match.word)){
+   const grounded=info.hits.find(h=>h.match.length>=2&&match.word.includes(h.match))
+   if(grounded&&(!strong||strong===grounded||match.weight>=5)&&grounded.weight>0&&grounded.weight<4){
+    name=match.word;reason='繰り返し出てきた「'+name+'」';x.visual=grounded
+   }
   }
   if(!match&&roots.has(i)){
    name=roots.get(i);reason='周囲の発言にもある「'+name+'」'
@@ -185,7 +195,7 @@ function assign(data,roundIndex,offset){
   }
   const id=group||'g/'+fold(name)
   const uncertain=!!(provisional||id.startsWith('memo/'))&&!entry.edited
-  Object.assign(x,{id,name,base,reason,provisional:uncertain})
+  Object.assign(x,{id,name,base,reason,provisional:uncertain,interrupted:!!last&&(!prev||last.provisional)})
   if(!uncertain){
    priorByKey.set(fold(name),x)
    for(const k of info.keys)priorByKey.set(fold(k),x)
@@ -201,9 +211,9 @@ function sentence(x,title){
  const {entry,info,provisional}=x
  const role=normalizeRole(entry.role)||(provisional?'observation':info.role)
  let words=clean(entry.note)||excerpt(info,info.strong?.match||title)
- const direct=info.strong
+ const direct=x.visual||info.strong
  let image=entry.image??preciseImage(info.s,direct)
- if(entry.image==null&&direct?.title==='返却'&&x.books&&!/通知|リマイン|アラーム/.test(info.s))image=307
+ if(entry.image==null&&direct?.title==='返却'&&x.books&&!/通知|リマイン|アラーム|メール|手紙/.test(info.s))image=307
  if(provisional&&!entry.edited){
   const term=direct?.match
   if(info.ambiguous||info.line.includes('…')){
@@ -240,13 +250,15 @@ export function combine(rounds,{theme}={}){
   const t=groups.get(x.id)
   const {seq,entry,round,id,info}=x
   const line=sentence(x,t.title),{kind,role,words}=line
+  if(x.interrupted)lastSpoken.clear()
   const previous=lastSpoken.get(id)
-  const local=!line.uncertain&&previous?.round===round&&seq-previous.seq<=10
+  const local=!line.uncertain&&previous?.round===round&&seq-previous.seq<=10&&
+   (!entry.at||!previous.at||Math.abs(entry.at-previous.at)<45000||cueOf(info.line)==='return')
   const cue=info.cue||cueOf(words)
   const proposed=kind==='idea'&&cue!=='contrast'&&cue!=='combine'&&cue!=='but'
   const replyTo=local&&proposed?(role==='offer'?previous.seq:previous.root||null):null
-  const root=role==='issue'||!local||role==='observation'&&previous.role!=='issue'?seq:previous.root
-  if(!line.uncertain)lastSpoken.set(id,{round,seq,role,root})
+  const root=role==='issue'||role==='observation'&&(!local||previous.role!=='issue')?seq:local?previous.root:null
+  if(!line.uncertain)lastSpoken.set(id,{round,seq,role,root,at:entry.at})
   // Equality of clipped text never merges two different underlying statements.
   const same=JSON.stringify([role,fold(entry.text),words,line.image])
   let f=t.index.get(same)
@@ -259,7 +271,7 @@ export function combine(rounds,{theme}={}){
   if(f.sources.at(-1)!==round)f.sources.push(round)
   if(entry.figure)f.figures.push({seq,figure:entry.figure,source:round})
   const why=line.uncertain?x.reason:x.entry.group?'手動で指定':x.reason
-  rows.push({...note,reason:why,source:entry.text,title:t.title,at:entry.at,base:x.base})
+  rows.push({...note,reason:why,source:entry.text,title:t.title,at:entry.at,base:x.base,interrupted:x.interrupted})
   for(const term of info.keys)if(term.length>1&&!line.uncertain){
    if(!keywords.has(term))keywords.set(term,new Map())
    const refs=keywords.get(term)
