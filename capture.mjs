@@ -38,7 +38,7 @@ export function capture({said,table,change,opening}){
   const supported=isSupported()&&typeof WebAssembly==='object'
   modal('マイクで始める',
    '<p>周りの方に、会話が絵と言葉で表示されることを伝え、同意を得てから始めてください。</p>'+
-   '<div class="mic-pref"><label class="tick"><input type="checkbox" id="withCam" '+(withVideo?'checked':'')+'> カメラで似顔絵も描く</label>'+
+   '<div class="mic-pref"><label class="tick"><input type="checkbox" id="withCam" '+(withVideo?'checked':'')+'> カメラで似顔絵も描く</label><p class="hint" id="cameraHint" '+(withVideo?'':'hidden')+'>初回はさらに約40 MBを読み込みます。姿を拾えない場合は声からしぐさを描きます。</p>'+
    '<p class="hint" id="deviceNames">'+esc(labelsForDevices(selection,!withVideo))+'</p>'+
    button('equipment','使用機器と音量を確認','camera','link')+'</div>'+
    '<p class="hint">音声と映像はこの端末で処理し、録音・録画は残しません。認識した言葉と、選択時は似顔絵の特徴をこのブラウザに自動保存します。</p>'+
@@ -47,7 +47,7 @@ export function capture({said,table,change,opening}){
    '<div id="loading" hidden><progress max="100" value="0"></progress><p role="status" class="hint"></p></div>'+
    '<div class="buttons">'+button('cancelAudio','戻る')+button('runMic','聞き取りを始める','mic','primary',supported?'':'disabled')+'</div>')
   const cam=$('#withCam')
-  cam.onchange=()=>{withVideo=cam.checked;$('#deviceNames').textContent=labelsForDevices(selection,!withVideo)}
+  cam.onchange=()=>{withVideo=cam.checked;$('#cameraHint').hidden=!withVideo;$('#deviceNames').textContent=labelsForDevices(selection,!withVideo)}
   modalAction('[data-act="runMic"]',async()=>{
    const token=++epoch
    hold=true;mode='preparing';notify()
@@ -62,6 +62,7 @@ export function capture({said,table,change,opening}){
     if(hold)cancel()
    })
    try{
+    mic.prime()
     await warm()
     if(token!==epoch)return
     await opening()

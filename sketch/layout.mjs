@@ -1,4 +1,4 @@
-import {measure,rows,clamp} from './brush.mjs'
+import {measure,noteRows,clamp} from './brush.mjs'
 const {min,max}=Math
 // Keep the first observation beside its scene. More lines grow below
 // it, with their own arrow, regardless of whether an answer has emerged.
@@ -21,7 +21,7 @@ export function fitStory(story,box){
   const target=picture?min(98,width*.176):0
   const side=picture&&j%2===1&&note.role!=='offer'
   const room=width-(side?24:60)-target
-  const arr=rows(note.words,max(10,Math.floor(room/28.4)))
+  const arr=noteRows(note.words,max(10,Math.floor(room/28.4)),room,height*.52/max(1,notes.length-1),4)
   return {note,arr,target,side}
  })
  const length=tail.reduce((sum,t)=>sum+t.arr.length,0)
@@ -40,7 +40,7 @@ export function fitStory(story,box){
  const textX=flip?textW/2:width-textW/2
  const titlePx=hasHeading?min(55,head*.269,(textW-12-inset)/max(1,measure(story.title))):0
  const firstW=textW-(bubble?32:6)
- const primary=rows(first.words,max(6,Math.floor(firstW/(hasHeading?35:41))))
+ const primary=noteRows(first.words,max(6,Math.floor(firstW/(hasHeading?35:41))),firstW,head-titlePx*1.37-(bubble?28:11))
  const font=min(hasHeading?39.6:47.9,firstW/max(...primary.map(measure)),(head-titlePx*1.37-(bubble?28:11))/(1.24*primary.length))
  const titleY=first.justTitle?top+head*.5:top+titlePx*.58
  const blockY=top+titlePx*1.36

@@ -12,6 +12,10 @@ function linkByMeaning(parent,s){
  switch(parent){
  case '朝会':case '定例会':case '会議':case 'オンライン会議':
   return /議題|発言|持ち時間|議事録|司会|議論|延長|議事進行|会議|短くし|分で|分以内|分に|進捗|ファシリ|話す時間|事前に|参加でき|話しやす|全員が話|タイマー|進行役/.test(s)
+ case 'ラーメン':case 'カフェ':case '飲食店':case '待ち時間':return /整理券|行列|待つ|並ぶ|入店|お客さん|注文を先に/.test(s)
+ case 'メニュー':return /写真|値段|注文|品目|表示/.test(s)
+ case '避難所':return /行き方|地図|看板|道案内|案内板|避難/.test(s)
+ case 'プロダクト管理':case '生成AI':return /作ること|つくること|手を離れ|手が離れ|役割/.test(s)
  case '返却':return /返す|返却|期限|リマイン|通知|延長|貸出/.test(s)
  case '注文':return /配送|届け|届く|いつ来|到着|発送|出荷|キャンセル/.test(s)
  case '問い合わせ':return /返信|対応|案内|窓口|メール|チャット|電話/.test(s)
@@ -39,13 +43,18 @@ function linkByMeaning(parent,s){
 function directHeading(key,items){
  const all=items.map(a=>a.info.s).join(' ')
  const rules={
+  'プロダクト管理':[['プロダクトマネージャー',/プロダクトマネージャ/],['PMの役割',/PMの役割|PMは何/],['プロダクトオーナー',/プロダクトオーナー/]],
+  '避難所':[['避難所までの道',/避難所(?:まで|への).{0,5}(?:道|行き方|経路)/],['避難経路',/避難経路|避難ルート/]],
+  '防災訓練':[['避難訓練',/避難訓練/]],
+  '備蓄':[['非常食',/非常食/]],
+  'ラーメン':[['ラーメン屋の行列',/ラーメン屋.{0,5}行列/]],
   '返却':[['本の返却',/(?:本|図書|貸し出し|貸出)/],['返却期限',/返却期限/],['返却日',/返却日/]],
   '採用':[['面接の日程',/(?:面接|選考).{0,7}(?:日程|候補日)/],['面接',/面接/]],
   '窓際':[['窓際の席',/(?:窓際|窓ぎわ)の席/],['カーテン',/^(?!.*窓).*カーテン/]],
   '光熱費':[['電気代',/^(?!.*(?:水道|ガス)).*電気(?:代|料金)/]],
   '注文':[['注文のキャンセル',/注文(?:の|を)キャンセル/]],
   '料理':[['料理教室',/料理教室/],['給食',/給食/],['献立',/献立/],['作り置き',/作り置き/]],
-  'データ分析':[['売上',/売上/],['解約率',/解約率/],['継続率',/継続率/],['アンケート結果',/アンケート結果/]],
+  'データ分析':[['売上',/売り?上げ?/],['解約率',/解約率/],['継続率',/継続率/],['アンケート結果',/アンケート結果/]],
   '学び':[['宿題',/宿題/],['授業',/授業/],['研修',/研修/]],
   '働き方':[['在宅勤務',/在宅勤務/],['通勤',/通勤/],['残業',/残業/]],
   '開発':[['リリース',/リリース/],['デプロイ',/デプロイ/]],
@@ -57,7 +66,7 @@ function directHeading(key,items){
   'ベンチ':[['木陰のベンチ',/木陰.{0,4}ベンチ|ベンチ.{0,4}木陰/],['休める場所',/休める場所|座れる場所|座れない/]],
   '遊び場':[['子どもの遊び場',/こども|子供|子ども/],['遊具',/遊具/]],
   '夜道':[['地下道',/地下道/]],'議事録':[['議事録の共有',/議事録.{0,6}共有/]],
-  '情報共有':[['引き継ぎ',/引[き継]/]],'みかん':[['みかんの活用',/ジャム|ジュース|使い道|活用/],['規格外のみかん',/規格外/],['みかんの収穫',/みかんの収穫/]],
+  '情報共有':[['引き継ぎ',/引き?継/]],'みかん':[['みかんの活用',/ジャム|ジュース|使い道|活用/],['規格外のみかん',/規格外/],['みかんの収穫',/みかんの収穫/]],
   '生成AI':[['人工知能',/人工知能/]],'荷物':[['荷物の預け先',/預け/]]
  }
  if(key==='生成AI'&&!/生成AI/.test(all))return /人工知能/.test(all)?'人工知能':'AI'
@@ -101,6 +110,15 @@ function assign(data,roundIndex,offset){
   if(!positions.has(key))positions.set(key,[])
   positions.get(key).push(i)
  }
+ // A deliberate rename applies to matching later contributions from this
+ // round only. Renaming a single isolated statement must never train a rule.
+ const aliases=new Map()
+ for(const {entry} of context){
+  if(!entry.group||!entry.groupBase)continue
+  const key=fold(entry.groupBase),name=custom(entry.group)
+  if(!aliases.has(key))aliases.set(key,name)
+  else if(aliases.get(key)!==name)aliases.set(key,null)
+ }
  const priorByKey=new Map()
  let last
  for(const x of context){
@@ -125,7 +143,7 @@ function assign(data,roundIndex,offset){
   // a different object which happen to mention the workshop's own title.
   const prev=last&&!shift.test(s)&&(!entry.at||!last.entry.at||Math.abs(entry.at-last.entry.at)<45000)?last:null
   const follow=here.test(s)||cue==='follow'||cue==='alternative'||info.role==='offer'
-  const related=prev&&linkByMeaning(prev.name,s)
+  const related=prev&&linkByMeaning(prev.base,s)
   let group
   if(entry.group){
    name=custom(entry.group);group='g/'+fold(name);reason='指定した話題'
@@ -133,12 +151,19 @@ function assign(data,roundIndex,offset){
    name=strong?.title||'聞き取りメモ'
    reason='発言が途中か、聞き取りが不確かなため'
    group='fragment/'+x.round+'/'+x.seq
+  }else if(cue==='combine'&&!strong&&prev&&!prev.provisional&&i>=2&&/(?:この|その|あの)?(?:二つ|ふたつ|2つ|両方|両者|どちら|どっちも|どちらも|それら)/.test(s)){
+   const earlier=context[i-2]
+   if(!earlier.provisional){
+    if(earlier.id===prev.id){group=prev.id;name=prev.name}
+    else{group='join/'+x.round+'/'+x.seq;name='二つの案'}
+    reason='直前の二つを指す表現'
+   }
   }else if(cue==='return'&&name&&priorByKey.has(fold(name))){
    group=priorByKey.get(fold(name)).id
    name=priorByKey.get(fold(name)).name;reason='前の話題を明示'
   }else if(prev&&!prev.provisional&&cue!=='return'){
    const shared=Array.from(info.keys).some(k=>prev.info.keys.has(k))
-   const link=related&&(info.role!=='issue'||!strong||prev.name===strong.title)&&(!strong||strong.broad||['議事録','話題の整理','会議','役割分担','案内表示','木陰','ベンチ','多言語','参加者','連絡方法','日程'].includes(strong.title))
+   const link=related&&(info.role!=='issue'||!strong||prev.name===strong.title)&&(!strong||strong.broad||follow&&strong.title==='議事録'||['話題の整理','会議','役割分担','案内表示','木陰','ベンチ','多言語','参加者','連絡方法','日程','整理券','ものづくり'].includes(strong.title)||follow&&strong.title==='撮影')
    const joins=follow&&(!strong||strong.broad&&cue==='follow')&&(!candidate||cue==='follow'||info.role==='offer'||cue==='alternative')
    if((link||joins||shared&&(!strong||strong.broad))&&cue!=='combine'){
     name=prev.name;group=prev.id
@@ -153,9 +178,14 @@ function assign(data,roundIndex,offset){
     group='memo/'+x.round+'/'+x.seq
    }
   }
+  const base=entry.groupBase||(group&&prev&&group===prev.id?prev.base:name)
+  if(!group&&aliases.get(fold(name))){
+   name=aliases.get(fold(name))
+   reason='この回で変更した話題名'
+  }
   const id=group||'g/'+fold(name)
   const uncertain=!!(provisional||id.startsWith('memo/'))&&!entry.edited
-  Object.assign(x,{id,name,reason,provisional:uncertain})
+  Object.assign(x,{id,name,base,reason,provisional:uncertain})
   if(!uncertain){
    priorByKey.set(fold(name),x)
    for(const k of info.keys)priorByKey.set(fold(k),x)
@@ -229,7 +259,7 @@ export function combine(rounds,{theme}={}){
   if(f.sources.at(-1)!==round)f.sources.push(round)
   if(entry.figure)f.figures.push({seq,figure:entry.figure,source:round})
   const why=line.uncertain?x.reason:x.entry.group?'手動で指定':x.reason
-  rows.push({...note,reason:why,source:entry.text,title:t.title,at:entry.at})
+  rows.push({...note,reason:why,source:entry.text,title:t.title,at:entry.at,base:x.base})
   for(const term of info.keys)if(term.length>1&&!line.uncertain){
    if(!keywords.has(term))keywords.set(term,new Map())
    const refs=keywords.get(term)

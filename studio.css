@@ -88,6 +88,8 @@ dialog::backdrop{background:#0d26335c;backdrop-filter:blur(4px)}
 #revise .buttons{position:sticky;bottom:0;background:var(--paper);margin-bottom:-26px;border-top:1px solid var(--line);padding:12px 0 16px}
 
 #revise{padding-bottom:1px}
+.candidates button{display:flex;width:100%;font-size:.89rem;min-height:32px;background:#edf6ef;color:var(--teal);margin-top:4px;text-align:left;justify-content:flex-start}
+.candidates button:hover{background:#d6eee4}
 #panel progress{width:100%;accent-color:var(--teal)}
 .menu{display:grid;gap:5px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px dashed #a4b6ae}
 .menu button{justify-content:flex-start;gap:15px}.menu svg{color:var(--teal)}

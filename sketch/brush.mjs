@@ -164,6 +164,44 @@ export function rows(text,target=10){
  breaks.set(key,result)
  return result
 }
+// Balance long turns against the actual space on the poster rather than
+// shrinking all spoken words to fit two lines. Every character is kept.
+export function noteRows(text,target,w,h,maxLines=6){
+ const length=measure(text)
+ if(length<27||length<=target*1.8)return rows(text,target)
+ const count=Math.min(maxLines,Math.round(Math.sqrt(length*h/Math.max(1,1.24*w))))
+ if(count<=2)return rows(text,target)
+ const key='multi/'+count+'/'+text
+ if(breaks.has(key))return breaks.get(key)
+ const chars=Array.from(text),n=chars.length
+ const widths=[0],edges=new Set()
+ for(const ch of chars)widths.push(widths.at(-1)+measure(ch))
+ if(segmenter){
+  let j=0
+  for(const part of segmenter.segment(text)){j+=Array.from(part.segment).length;edges.add(j)}
+ }
+ const split=[0]
+ for(let j=1;j<count;j++){
+  const start=split.at(-1)
+  const desired=(length-widths[start])/(count-j+1)
+  let best=Infinity,where=start+1
+  for(let i=start+2;i<n-2*(count-j)+1;i++){
+   const extent=widths[i]-widths[start]
+   const score=(extent-desired)**2
+    +(segmenter&&!edges.has(i)?9:0)
+    +(/[ゃゅょぁぃぅぇぉっッャュョァィゥェォー。、「」！？]/.test(chars[i])?110:0)
+    +(/[をがでにのやとはもへ]/.test(chars[i])?17:0)
+    +(/[がでにはをもらて、]/.test(chars[i-1])?-6:0)
+   if(score<best){best=score;where=i}
+   if(extent>desired+11)break
+  }
+  split.push(where)
+ }
+ const result=split.map((start,i)=>chars.slice(start,split[i+1]??n).join(''))
+ if(breaks.size>300)breaks.clear()
+ breaks.set(key,result)
+ return result
+}
 export function lettering(c,text,x,y,px,{align='left',ink=black,t=1,tilt=0,bold=.043,width=Infinity,seed=text}={}){
  if(t<=0||!text||px<=0)return
  const list=Array.from(text),total=measure(text)

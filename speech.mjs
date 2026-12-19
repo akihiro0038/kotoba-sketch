@@ -19,13 +19,13 @@ export function warm(){
   if(d.type==='progress'){guard();report(d.value)}
   if(d.type==='ready'){clearTimeout(deadline);report(100);resolveReady?.(true);rejectReady=resolveReady=null}
   if(d.type==='fault'){if(!d.id)fail();else pending?.reject(Error('聞き取れませんでした。もう一度お話しください。'))}
-  if(d.type==='result'&&d.id===pending?.id)pending.resolve({text:d.text,weak:d.weak})
+  if(d.type==='result'&&d.id===pending?.id)pending.resolve({text:d.text,weak:d.weak,alternatives:d.alternatives||[]})
  }
  guard()
  agent.postMessage({type:'warm'})
  return loader
 }
-export async function hear(pcm,signal){
+export async function hear(pcm,signal,fastOnly=false){
  await warm()
  if(signal.aborted||!agent)throw Error('聞き取りを停止しました。')
  const id=++serial
@@ -35,7 +35,7 @@ export async function hear(pcm,signal){
    pending={id,resolve,reject}
    signal.addEventListener('abort',abort,{once:true})
    const copy=pcm.slice()
-   agent.postMessage({type:'hear',id,pcm:copy},[copy.buffer])
+   agent.postMessage({type:'hear',id,pcm:copy,fastOnly},[copy.buffer])
   })
  }finally{
   signal.removeEventListener('abort',abort)

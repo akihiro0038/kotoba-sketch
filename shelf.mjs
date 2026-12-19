@@ -24,6 +24,7 @@ function unpack(row,legacy){
   if(e.edited===true)row.edited=true
   if(e.weak===true||text.includes('…'))row.weak=true
   for(const k of ['note','group'])if(typeof e[k]==='string'&&clean(e[k]))row[k]=clean(e[k]).slice(0,k==='group'?24:90)
+  if(row.group&&typeof e.groupBase==='string'&&clean(e.groupBase))row.groupBase=clean(e.groupBase).slice(0,24)
   if(['issue','idea','offer','observation'].includes(e.role))row.role=e.role
   if(safeImage.has(e.image))row.image=e.image
   const fig=figureOnly(e.figure)

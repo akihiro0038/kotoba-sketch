@@ -6,7 +6,7 @@ import {revise} from './revise.mjs'
 import {fold} from './sketch/phrases.mjs'
 const option=(value,text,current)=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(text)+'</option>'
 const sceneNames=new Map(manualScenes)
-export function checkWords(book,ink,apply,focus,onlyUnclear=false){
+export function checkWords(book,ink,apply,focus,onlyUnclear=false,guesses){
  const rows=ink.rows,titles=[...new Set(ink.stories.filter(v=>!v.notes.every(n=>n.uncertain)).map(v=>v.title))]
  const count=ink.context.overall.counts.uncertain
  let filter=onlyUnclear?'unclear':'all',query='',shown=80,scroll=0
@@ -39,6 +39,7 @@ export function checkWords(book,ink,apply,focus,onlyUnclear=false){
  function edit(seq){
   const row=rows[seq-1],entry=book.entries[seq-1]
   if(!row||!entry)return
+  const alternatives=guesses?.get(entry)||[]
   const near=(item,label)=>item?'<p><b>'+label+'</b>'+esc(item.source)+'</p>':''
   const around=near(rows[seq-2],'前')+near(rows[seq],'次')
   const selector=option('','自動',entry.image)+manualScenes.map(([key,label])=>option(key,label,entry.image)).join('')
@@ -53,6 +54,7 @@ export function checkWords(book,ink,apply,focus,onlyUnclear=false){
    (around?'<details class="context"><summary>前後の発言</summary>'+around+'</details>':'')+
    '<form id="revise">'+
    '<label class="field">発言<textarea name="source" rows="2" maxlength="500" required>'+esc(entry.text)+'</textarea></label>'+
+   (alternatives.length?'<div class="candidates"><p class="hint">ほかの聞き取り候補</p>'+alternatives.map((v,i)=>'<button type="button" '+attr('choice',i)+'>'+esc(v)+'</button>').join('')+'</div>':'')+
    '<div class="twocol"><label class="field">話題<input maxlength="24" name="group" list="known" placeholder="自動　'+esc(row.title)+'" value="'+esc(entry.group)+'"></label>'+
    '<label class="field">イラスト<select name="scene">'+selector+'</select></label></div>'+
    '<datalist id="known">'+titles.map(v=>option(v,v)).join('')+'</datalist>'+
@@ -68,6 +70,10 @@ export function checkWords(book,ink,apply,focus,onlyUnclear=false){
   const chosen=()=>sel.value!==''?+sel.value:undefined
   sel.onchange=()=>{const val=chosen()??row.image;spot($('#mini'),val);$('#mini').title=sceneNames.get(val)||'自動'}
   sel.onchange()
+  form.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>{
+   form.elements.source.value=alternatives[+b.dataset.choice]
+   form.elements.source.focus()
+  })
   form.onsubmit=e=>{
    e.preventDefault()
    try{

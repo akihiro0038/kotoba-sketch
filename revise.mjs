@@ -13,7 +13,7 @@ export function revise(entries,rows,seq,fields){
  if([source,note,group].some(sensitive))throw Error('名前や連絡先などが含まれていないか確認してください。')
  const next={...prior,text:source,edited:true}
  delete next.weak
- for(const k of ['image','role','group','note'])delete next[k]
+ for(const k of ['image','role','group','groupBase','note'])delete next[k]
  if(allowed.has(fields.image))next.image=fields.image
  if(['offer','idea','issue','observation'].includes(fields.role))next.role=fields.role
  if(note)next.note=note
@@ -25,5 +25,10 @@ export function revise(entries,rows,seq,fields){
    if(!r.uncertain&&fold(r.title)===fold(group))targets.add(r.id)
   }
  }
- return entries.map((e,i)=>i===index?next:targets.has(rows[i].id)?{...e,group}:e)
+ return entries.map((e,i)=>{
+  const participates=targets.has(rows[i].id)
+  const value=i===index?next:participates?{...e,group}:e
+  if(participates&&!rows[i].uncertain)value.groupBase=e.groupBase||rows[i].base
+  return value
+ })
 }

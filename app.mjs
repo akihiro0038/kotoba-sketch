@@ -5,7 +5,7 @@ import {clean,splitTurns,inspect,clearWords} from './sketch/phrases.mjs'
 import {chooseFigure,figureOnly} from './sketch/figure.mjs'
 import {samples} from './examples.mjs'
 import {limit,all,create,writer} from './shelf.mjs'
-import {preparePaper,renderer,muralPlan,png,spot} from './drawing.mjs'
+import {preparePaper as readPaper,renderer,muralPlan,png,spot} from './drawing.mjs'
 import {capture} from './capture.mjs'
 import {library,backup} from './gallery.mjs'
 import {checkWords} from './review.mjs'
@@ -14,6 +14,8 @@ document.querySelectorAll('[data-icon]').forEach(i=>i.innerHTML=icon(i.dataset.i
 const field=$('#message'),form=$('#add'),sheet=$('#sheet'),overlay=$('#overlay'),studio=$('#studio')
 let view='home',book,save,ink,combined,plan,demo,timer=null,adding=false,unsaved=false,openedFrom='home'
 let undo=[],snapshot,locking=false,immersed=false,viewId=0
+// Recognition alternatives stay temporary and out of the gallery and exports.
+const guesses=new WeakMap()
 const screen=renderer(sheet,$('#paperBox'),seq=>guard(()=>review(seq)),controls)
 const audio=capture({
  said:(line,time,stats)=>append(line,time,stats),
@@ -24,7 +26,7 @@ const audio=capture({
  },
  change(){
   if(book&&view==='studio'){
-   if(audio.active)adding=false
+   if(audio.active&&!field.value)adding=false
    controls()
   }
  },
@@ -47,6 +49,17 @@ const gallery=library({
   screen.poster(plan,true);controls()
  }
 })
+async function preparePaper(){
+ const mark=setTimeout(()=>{
+  const bar=$('#status')
+  if(bar.hidden&&!overlay.open){toast('イラストを準備しています…',40000);bar.dataset.loading='1'}
+ },280)
+ try{await readPaper()}finally{
+  clearTimeout(mark)
+  const bar=$('#status')
+  if(bar.dataset.loading){delete bar.dataset.loading;bar.hidden=true}
+ }
+}
 async function guard(fn){
  if(locking)return
  locking=true
@@ -126,6 +139,10 @@ function append(line,at,stats){
   const row={text,at:at+i}
   if(stats){
    if(stats.weak)row.weak=true
+   if(entries.length===1&&stats.alternatives?.length){
+    const options=stats.alternatives.map(v=>splitTurns(v,true)).filter(v=>!v.hidden&&v.entries.length===1&&v.entries[0]!==text)
+    if(options.length)guesses.set(row,options.map(v=>v.entries[0]))
+   }
    const role=inspect(text).role
    row.figure=chooseFigure({seq:count+i+1,words:text,kind:role==='offer'?'idea':role,strength:stats.energy},stats.seen)
   }
@@ -257,7 +274,7 @@ $('#theme').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229)gu
 async function review(seq,unclear=false){
  if(!book||!ink.count)return
  await rest()
- checkWords(book,ink,apply,seq,unclear)
+ checkWords(book,ink,apply,seq,unclear,guesses)
 }
 async function saveRound(){
  await rest()

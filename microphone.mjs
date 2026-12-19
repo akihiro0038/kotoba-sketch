@@ -17,8 +17,8 @@ export function makeMic({activity,phrase,issue,stopped,waiting,sceneAt,videoOpen
     abort=new AbortController()
     timeout=setTimeout(()=>abort.abort(),36000)
     try{
-     const result=await hear(pcm,abort.signal)
-     if(epoch===token)phrase(result.text,time,{...stats,weak:result.weak})
+     const result=await hear(pcm,abort.signal,queue.length>0)
+     if(epoch===token)phrase(result.text,time,{...stats,weak:result.weak,alternatives:result.alternatives})
     }catch(e){if(epoch===token)issue(e.message==='Failed to fetch'?'聞き取りが止まりました。通信状況を確認してください。':e.name==='AbortError'?'ひと言を処理できませんでした。':e.message)}
     finally{clearTimeout(timeout);pcm.fill(0)}
    }
@@ -50,6 +50,12 @@ export function makeMic({activity,phrase,issue,stopped,waiting,sceneAt,videoOpen
   if(!working&&!queue.length)return
   await new Promise(done=>listeners.push(done))
  }
+ // Browsers may only unlock Web Audio on the original button gesture.
+ // Preparing this silent context does not request a microphone stream.
+ function prime(){
+  if(!context||context.state==='closed')context=new AudioContext({latencyHint:'interactive'})
+  void context.resume().catch(()=>{})
+ }
  async function start(withVideo=false,choice={}){
   if(openStream===defaultInput&&!isSupported())throw Error('マイクが使えるブラウザで開いてください。')
   if(stream||working||queue.length)throw Error('今の話を描いています。少しあとで試してください。')
@@ -57,14 +63,16 @@ export function makeMic({activity,phrase,issue,stopped,waiting,sceneAt,videoOpen
   ready=false
   const check=warm().then(()=>null,e=>e)
   try{
-   context=new AudioContext({latencyHint:'interactive'})
+   prime()
    const running=context.resume().catch(()=>{})
    const permission=openStream(context,withVideo,choice)
    const s=await permission
    if(version!==epoch){s.getTracks().forEach(t=>t.stop());return false}
    stream=s
    if(withVideo)videoOpened?.(s.getVideoTracks())
-   await running
+   let timer
+   try{await Promise.race([running,new Promise(resolve=>{timer=setTimeout(resolve,3000)})])}
+   finally{clearTimeout(timer)}
    if(version!==epoch)return false
    const lost=message=>{
     if(version!==epoch||!stream)return
@@ -116,6 +124,6 @@ export function makeMic({activity,phrase,issue,stopped,waiting,sceneAt,videoOpen
    throw Error(message||e.message||'マイクが使えません。')
   }
  }
- return {start,stop,cancel,get listening(){return !!stream},
+ return {prime,start,stop,cancel,get listening(){return !!stream},
   get inputs(){return Object.fromEntries((stream?.getTracks()||[]).map(t=>[t.kind,{...infoFor(t),ended:t.readyState==='ended',muted:!!t.muted}]))}}
 }

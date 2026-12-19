@@ -27,6 +27,7 @@ async function segment({path,hash,size}) {
 }
 import * as ort from './ort.wasm.min.mjs'
 import {transducer} from './recognizer.mjs'
+import {listen} from './listen.mjs'
 async function loadModel(name){
  const items=manifest[name]
  const bytes=new Uint8Array(items.reduce((s,{size})=>s+size,0))
@@ -46,12 +47,8 @@ self.onmessage=async({data})=>{
  try{
   await(prepared??=load())
   if(data.type!=='hear')return
-  // Context at both edges keeps initial consonants and the last mora.
-  const audio=new Int16Array(data.pcm.length+19200+6400)
-  audio.set(data.pcm,19200)
-  data.pcm.fill(0)
-  try{postMessage({type:'result',id:data.id,...await decoder(audio)})}
-  finally{audio.fill(0)}
+  try{postMessage({type:'result',id:data.id,...await listen(decoder,data.pcm,data.fastOnly)})}
+  finally{data.pcm.fill(0)}
  }catch(error){
   postMessage({type:'fault',id:data.id,detail:String(error?.message||error).slice(0,160)})
  }
