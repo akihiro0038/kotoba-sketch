@@ -45,12 +45,11 @@ function trace(c,w,h,t){
  c.lineTo(w,-h);c.closePath();c.clip()
 }
 export function drawScene(c,assets,n,x,y,w,h,t=1,tilt=0){
- // Reference portraits and the manhole designs are fixed printed illustrations.
- if(n>=208&&n<224&&t>0){t=1;tilt=0}
  if(n>=272&&n<304)return doodle(c,n,x,y,w,h,t,tilt)
  const sheet=assets[drawings[Math.floor(n/16)]]
  const region=n>=304?topicWindows[n-304]:windows[n]
- if(!sheet||!region||t<=0)return
+ if(t<=0)return
+ if(!sheet||!region)return doodle(c,273,x,y,w,h,t,tilt)
  const [sx,sy,sw,sh]=region
  const size=Math.min(w/sw,h/sh)
  const ww=size*sw,hh=size*sh

@@ -125,7 +125,14 @@ const entries=[
 
 // Do not globally replace heard text with catalogue titles. This preserves
 // the speaker's own words, with normalisation only for matching kana.
-export const localSubjects=entries.map(([image,name,topic,field,variants])=>({image,name,topic,field,variants:variants.split('|')}))
+// The public edition uses neutral topic illustrations for cultural
+// references. Only the local place cards and everyday sheets ship with it.
+const neutralScenes=new Map([
+ [176,34],[177,8],[178,8],[179,8],[180,115],[181,34],[182,129],[183,134],[184,270],[185,135],
+ [186,23],[187,267],[188,23],[189,23],[190,23],[191,23],
+ [208,264],[209,264],[210,129],[211,140],[212,140],[213,264],[214,134],[215,264],[216,135],[217,34],[218,34],[219,34],[220,8],[221,8],[222,8],[223,273]
+])
+export const localSubjects=entries.map(([image,name,topic,field,variants])=>({image:neutralScenes.get(image)??image,name,topic,field,variants:variants.split('|')}))
 const index=new Map()
 function fold(str){
  return str.normalize('NFKC').toLowerCase().replace(/[・\s「」『』]/gu,'')
