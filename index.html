@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#fffdf7">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>ことばのスケッチ</title>
+<meta name="description" content="話したことが、一枚の絵に。マイクか文字で始める、好きなテーマのグラフィックレコーディング。">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./studio.css">
+<link rel="preload" as="image" href="./paper/workshop.webp">
+<link rel="preload" href="./sketch/yomogi-japanese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<div id="home">
+<header class="topbar frame">
+<div class="identity"><img width="45" height="45" alt="" src="./mark.svg">ことばのスケッチ</div>
+<nav aria-label="メニュー">
+<button data-act="gallery"><i data-icon="gallery"></i>ギャラリー</button>
+<button data-act="help"><i data-icon="help"></i>使い方</button>
+</nav>
+</header>
+<main class="frame">
+ <section class="hero">
+  <div class="intro">
+    <h1>話したことが、<br><span>一枚の絵</span>に。</h1>
+    <p>会話を聞きながら、話題ごとに<br class="small-only">言葉とイラストを描くグラレコです。</p>
+  </div>
+  <figure class="artwork"><img src="./paper/workshop.webp" alt="三人が話しながら大きな紙にアイデアを描いている様子" fetchpriority="high" width="1384" height="1120"></figure>
+  <div class="setup">
+    <label for="theme">今日のテーマ<span>任意</span></label>
+    <div class="seed"><input id="theme" placeholder="例　チームのふりかえり" maxlength="48" autocomplete="off"><i data-icon="pen"></i></div>
+    <div class="start-row">
+     <button data-act="voice" class="primary start"><i data-icon="mic"></i>マイクで始める</button>
+     <button data-act="text" class="outline start"><i data-icon="type"></i>文字で始める</button>
+    </div>
+    <p class="privacy"><i data-icon="shield"></i>音声と映像はこの端末の中で処理します。</p>
+    <div id="resume" hidden></div>
+  </div>
+ </section>
+ <section class="sampler">
+  <div class="sample-heading"><h2>デモで試す</h2><p>マイクを使わずに、絵ができる様子を見られます。</p></div>
+  <div class="examples">
+   <button data-demo="team"><img src="./paper/team.webp" alt="" width="96" height="86"><span>チームのふりかえり</span><i data-icon="play"></i></button>
+   <button data-demo="park"><img src="./paper/park.webp" alt="" width="96" height="86"><span>理想の公園づくり</span><i data-icon="play"></i></button>
+   <button data-demo="town"><img src="./paper/town-demo.webp" alt="" width="96" height="86"><span>小田原のまち歩き</span><i data-icon="play"></i></button>
+  </div>
+ </section>
+</main>
+</div>
+<main id="studio" hidden>
+ <button type="button" class="icon" data-act="exitFocus" aria-label="全画面を終了" title="全画面を終了" id="exitFocus" hidden><i data-icon="small"></i></button>
+ <header id="toolbar" class="toolbar"></header>
+ <div id="paperBox"><canvas id="sheet" role="img" aria-label="会話のグラレコ"></canvas><div id="welcome" hidden></div></div>
+ <section id="feed" aria-label="最近の発言"></section>
+ <section id="bottom">
+ <div id="caption" role="status" hidden></div>
+ <form id="add" hidden><textarea id="message" rows="1" placeholder="会話を入力。まとめて貼り付けもできます" aria-label="会話を入力" maxlength="16000"></textarea><button class="primary" type="submit"><i data-icon="pen"></i>描く</button></form>
+ <div class="controls" id="controls"></div>
+ </section>
+</main>
+<main id="gallery" class="frame" hidden></main>
+<div id="status" role="status" hidden></div>
+<dialog id="overlay" aria-labelledby="dlgTitle"><div id="panel"></div></dialog>
+<input type="file" accept=".json,application/json" id="loadFile" hidden>
+<noscript>このアプリの利用には JavaScript が必要です。</noscript>
+<script src="./app.mjs" type="module"></script>
+</body></html>

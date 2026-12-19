@@ -1,0 +1,8 @@
+ReazonSpeech k2 v2 • Reazon Human Interaction Laboratory
+https://huggingface.co/reazon-research/reazonspeech-k2-v2/tree/291488c8151be24d7da4bf7af26e533fad96e407
+Apache License 2.0. See reazon.LICENSE. INT8 model files are split into byte segments for transport and reassembled without modification on this device.
+
+ONNX Runtime Web 1.22.0 © Microsoft Corporation. MIT. See ort.LICENSE.
+https://github.com/microsoft/onnxruntime
+
+The signal processor and Web Worker adapter in this app are independent implementations. No audio is included with the model.

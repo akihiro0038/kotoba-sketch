@@ -1,0 +1,26 @@
+const paths={
+ gallery:"M3 5q0-2 2-2h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2zM4 17l5-6 4 4 3-3 5 5M17 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 0 1 3 0",
+ type:"M3 5h18q1 0 1 1v12q0 1-1 1H3q-1 0-1-1V6q0-1 1-1ZM6 9h.2M10 9h.2M14 9h.2M18 9h.2M6 12h.2M10 12h.2M14 12h.2M18 12h.2M8 15.4h8",
+ help:"M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2.2c-1.3.9-2 1.2-2 2.7M12 17h.05",
+ shield:"M12 2 4 5v6c0 5 4 9 8 11 4-2 8-6 8-11V5ZM8.4 11.6l2.7 2.7 4.8-5",
+ home:"M2 11 12 3l10 8M5 10v11h5v-7h4v7h5V10",
+ book:"M4 4q4-1 8 2 4-3 9-2v15q-5-1-9 2-4-3-9-2V4ZM12 6v15",
+ upload:"M4 16v5h16v-5M12 16V3m-5 5 5-5 5 5",
+ outline:'M4 5h5v5H4zM15 3h5v5h-5zM15 16h5v5h-5zM6 10v8h9M9 7h3V5.5h3',
+ camera:'M3 6h12v12H3zM15 10l6-4v12l-6-4Z',person:'M8 7a4 4 0 1 1 8 0 4 4 0 1 1-8 0M4 21v-3a8 5 0 0 1 16 0v3',
+ play:'M7 4l12 8-12 8Z',pause:'M8 5v14M16 5v14',
+ restart:'M3 11a9 9 0 1 1 2.1 7M3 5v6h6M12 7.5V12l3.5 2',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+ back:'M4 12h16M11 5l-7 7 7 7',next:'M9 5l7 7-7 7',previous:'M15 5l-7 7 7 7',
+ mic:'M9 5a3 3 0 0 1 6 0v6a3 3 0 1 1-6 0ZM5 10a7 7 0 0 0 14 0M12 17v5M8 22h8',
+ full:'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',small:'M9 4v5H3m12-5v5h6M9 20v-5H3m12 5v-5h6',
+ save:'M5 3h12l3 3v15H4V3ZM8 3v6h7V3M8 21v-7h8v7',
+ down:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',plus:'M12 5v14M5 12h14',minus:'M5 12h14',
+ pen:'M4 16 16 4q1.5-1.5 3 0l1 1q1.5 1.5 0 3L8 20l-5 1Zm10-10 4 4M4 16l4 4',
+ more:'M5 12a1.05 1.05 1 1 1-2.1 0 1.05 1.05 1 1 1 2.1 0m8.05 0a1.05 1.05 1 1 1-2.1 0 1.05 1.05 1 1 1 2.1 0m8.05 0a1.05 1.05 1 1 1-2.1 0 1.05 1.05 1 1 1 2.1 0',
+ close:'M6 6l12 12M6 18 18 6',check:'M4 12l5 5L20 6',
+ undo:'M8 5l-5 5 5 5m-4-5h10a5 5 0 0 1 0 10H9',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 8v.3m0 3.7v5',
+ center:'M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M9 12h6m-3-3v6',
+ trash:'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'
+}
+export const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>'
