@@ -38,7 +38,7 @@ export function hub(c,art,plan,clock,progress,people,final,rush,accent){
   disc(c,k*276,-41,91*t,paper)
   drawScene(c,art,pic,k*276,-41,161,146,t,k*.12)
  }
- const guests=people.filter(p=>p.face).slice(0,final?7:5)
+ const guests=people.filter(p=>p.face).slice(0,final?7:6)
  if(!guests.length){
   const img=art.workshop
   if(img){
@@ -48,11 +48,22 @@ export function hub(c,art,plan,clock,progress,people,final,rush,accent){
    c.drawImage(img,-ww/2,-62-hh/2,ww,hh);c.restore()
   }else drawScene(c,art,137,0,-42,313,255,onset)
  }else{
-  const size=Math.min(220,490/(guests.length+.2))
+  const twoRows=guests.length===5||guests.length===6
+  const back=twoRows?guests.length-3:0
+  const size=twoRows?123:Math.min(220,490/(guests.length+.2))
   for(const [i,p] of guests.entries()){
-   const offset=i-(guests.length-1)*.5
-   const lift=accent?.seat===i?Math.sin(clamp(clock(accent.seq)/2)*Math.PI)*13:0
-   paintPerson(c,art,p,offset*size*.86,-42+Math.abs(offset)*10-lift,size,size*1.22,onset,offset>0,offset*.05)
+   const top=i<back
+   const columns=twoRows?(top?back:3):guests.length
+   const offset=(top?i:i-back)-(columns-1)*.5
+   const lift=accent?.seats===guests.length&&accent.seat===i?Math.sin(clamp(clock(accent.seq)/2)*Math.PI):0
+   const x=offset*size*.86+(twoRows?(top?-6:6):0)
+   const y=(twoRows?(top?-108:-4):-42)+Math.abs(offset)*(twoRows?5:10)-lift*11
+   if(lift>.04){
+    c.save();c.globalAlpha*=lift
+    disc(c,x,y-size*.12,size*.46,'#ffe47c')
+    c.restore()
+   }
+   paintPerson(c,art,lift>.2&&accent.figure?.face?accent.figure:p,x,y,size,size*1.22,onset,offset>0,offset*.05)
   }
  }
  const reach=final?378:357

@@ -271,7 +271,7 @@ export function combine(rounds,{theme}={}){
   if(f.sources.at(-1)!==round)f.sources.push(round)
   if(entry.figure)f.figures.push({seq,figure:entry.figure,source:round})
   const why=line.uncertain?x.reason:x.entry.group?'手動で指定':x.reason
-  rows.push({...note,reason:why,source:entry.text,title:t.title,at:entry.at,base:x.base,interrupted:x.interrupted})
+  rows.push({...note,reason:why,source:entry.text,channel:entry.channel,title:t.title,at:entry.at,base:x.base,interrupted:x.interrupted})
   for(const term of info.keys)if(term.length>1&&!line.uncertain){
    if(!keywords.has(term))keywords.set(term,new Map())
    const refs=keywords.get(term)

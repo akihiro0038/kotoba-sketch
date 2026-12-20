@@ -1,0 +1,73 @@
+.onlineStart{width:100%;margin-top:16px;border:1px solid #98c7b5;background:#e4f4ec;color:#006457;min-height:50px;padding:11px 15px;font-size:1rem}
+.onlineStart span{white-space:nowrap}
+.onlineStart small{margin-left:auto;font-weight:550;font-size:.82rem;color:#28675c;white-space:nowrap}
+.onlineStart i:last-child svg{width:1.08em}
+.onlineStart:hover{background:#d5eee1;border-color:var(--teal)}
+.onlineStart+.privacy{margin-top:13px}
+dialog.meeting{width:min(93vw,605px)}
+.meetingBox p{line-height:1.72;word-break:auto-phrase;overflow-wrap:anywhere}
+.sourceTabs{display:flex;gap:5px;border-radius:14px;background:#eaece5;padding:5px;margin:20px 0}
+.sourceTabs button{flex:1 1 auto;font-size:.91rem;min-height:42px;padding:8px 6px;border:1px solid transparent;color:var(--quiet);border-radius:10px}
+.sourceTabs button[aria-pressed=true]{background:#fff;border-color:#7aaf9f;color:#006357;box-shadow:0 2px 3px #0c312311}
+.guide,.sharedSound{background:#e8f5ed;padding:18px;border-radius:15px;margin-bottom:13px}
+.guideRow,.meetingRow,.handling,.checkSound{display:flex;align-items:center;gap:12px}
+.guideRow{align-items:flex-start}
+.guideRow+.guideRow{margin-top:14px}
+.guideRow b{background:#fff;color:var(--teal);border:1px solid #add5c5;border-radius:50%;min-width:27px;height:27px;text-align:center}
+.guideRow strong{text-decoration:underline;text-decoration-color:#facf44;text-decoration-thickness:3px;text-underline-offset:3px}
+.meetingRow svg{color:var(--teal)}
+.connected{margin-left:auto;color:#006558;white-space:nowrap}
+.connected:before,.onlineMeter b:before{content:"";display:inline-block;margin-right:.5em;width:.57em;height:.57em;border-radius:50%;background:#008a68;vertical-align:.08em}
+.checkSound{margin:8px 0 4px}
+.checkSound span,#selfVolume{height:10px;flex:1;background:#c7dfd4;border-radius:6px;overflow:hidden}
+.checkSound span:before,#selfVolume:before{content:"";display:block;height:100%;width:100%;background:#00806a;transform-origin:left;transform:scaleX(var(--level,0));transition:transform 75ms}
+.checkSound small{color:var(--quiet)}
+.checkSound.heard small,.origin{color:var(--teal);font-weight:600}
+.meetingOption{padding:12px 0;border-bottom:1px dashed #b8cabe;margin-bottom:7px}
+.meetingOption .hint{margin:4px 0 0 30px}
+#micPreview{margin-left:30px}
+#meetingPreview{display:block;width:auto;max-width:100%;height:104px;object-fit:contain;background:#253c47;margin:8px auto 0;border-radius:10px}
+#onlineLoad{padding:12px;background:var(--tint);border-radius:12px;text-align:center}
+#onlineLoad progress{width:90%;accent-color:var(--teal)}
+.meetingBox .handling{align-items:flex-start;margin-top:16px;padding-top:14px;border-top:1px solid var(--line);font-size:.825rem}
+.handling svg{color:var(--teal);margin-top:3px}
+#panel .meetingBox .buttons{position:sticky;bottom:0;background:var(--paper);padding:12px 0 19px;margin:6px 0 -18px}
+#closeOnline{margin-right:auto}
+#selfVolume{flex:none;width:32px}
+#selfVolume:before{transform:scaleX(var(--vol,0))}
+.onlineMeter{white-space:nowrap;gap:9px}
+.onlineMeter #volume{width:65px}
+.onlineMeter.disconnected{color:var(--brown)}.disconnected b:before{background:var(--brown)}
+.onlineMeter small,#caption small{white-space:nowrap;color:var(--quiet)}
+.selfToggle{background:#f0f1eb;color:var(--quiet);border:1px solid #c8d1c8}
+.selfToggle[aria-pressed=true]{background:var(--tint);color:#005d50;border-color:#97c8b5}
+#endInFocus{position:absolute;z-index:3;top:9px;right:60px;font-size:.86rem}
+#endInFocus:not(:hover):not(:focus){opacity:.78}
+.online .controls{flex-wrap:wrap}
+.online .priority{display:none}
+@media(max-height:750px) and (min-width:1000px){
+ .onlineStart{margin-top:13px;min-height:44px}.onlineStart+.privacy{margin-top:9px}
+}
+@media(max-width:1080px){
+ .onlineMeter small{display:none}.onlineMeter #volume{width:43px}.controls{flex-wrap:wrap}
+ .onlineStart{padding-inline:11px;gap:7px;font-size:.95rem}
+}
+@media(min-width:761px) and (max-width:900px){
+ .onlineStart i:last-child{display:none}.onlineStart small{font-size:.74rem}
+}
+@media(max-width:760px){
+ .onlineStart{font-size:.92rem;padding-inline:12px;min-height:47px}
+ .onlineStart small{font-size:.76rem}.onlineStart i:last-child{display:none}
+ .sourceTabs{margin-block:14px;gap:2px}.sourceTabs button{font-size:.83rem}
+ .meeting h2{font-size:1.12rem}.meetingBox p{font-size:.91rem}.meetingBox p.hint{font-size:.81rem}
+ .guide,.sharedSound{padding:13px}.meetingOption .hint,#micPreview{margin-left:0}
+ .onlineMeter{width:100%;justify-content:center}.onlineMeter #volume{width:68px}
+ .online .toolbar .save{white-space:nowrap;font-size:.79rem;padding-inline:8px}
+ .online .toolbar .stageTitle{font-size:.9rem}
+ #selfVolume{width:23px}
+}
+@media(max-width:380px){
+ .onlineStart small{font-size:.67rem}.onlineStart{font-size:.84rem;padding-inline:7px;gap:5px}
+ .meeting h2{font-size:1rem}.sourceTabs button{font-size:.78rem;padding:4px}
+}
+@media(max-width:340px){.onlineStart i:first-child{display:none}}

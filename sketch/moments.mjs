@@ -69,6 +69,17 @@ function turns(frames){
   return {items,score,support,gesture,leader,motion}
  }).sort((a,b)=>b.score-a.score)
 }
+// Sort visible faces by row, then left to right. In a gallery view two
+// people often share almost exactly the same horizontal coordinate.
+export function seatOrder(heads){
+ const rows=[]
+ for(const p of heads.filter(p=>p.visible&&p.face).sort((a,b)=>a.y-b.y)){
+  const last=rows.at(-1)
+  if(!last||p.y-last[0].y>.80*max(p.size,last[0].size))rows.push([p])
+  else last.push(p)
+ }
+ return rows.flatMap(row=>row.sort((a,b)=>a.x-b.x))
+}
 export function speaker(frames){
  if(!frames.length)return null
  const list=turns(frames)
@@ -89,8 +100,7 @@ export function speaker(frames){
  const g=first.gesture
  // Only the transient, left-to-right seat is used to accent the live
  // drawing. It is discarded before the statement is stored.
- const seats=frames.find(f=>f.heads.includes(first.leader)).heads
-  .filter(p=>p.visible&&p.face).sort((a,b)=>a.x-b.x)
+ const seats=seatOrder(frames.find(f=>f.heads.includes(first.leader)).heads)
  return {face,pose:g?.pose,side:g?.side||(first.leader.x>.5?-1:1),
   seat:seats.indexOf(first.leader),seats:seats.length}
 }
@@ -102,7 +112,7 @@ export function moments(){
   tail=tail.filter(f=>time-f.time<9200)
   tail.push({time,heads,cue})
   if(tail.length>124)tail.shift()
-  const people=heads.filter(p=>p.visible&&p.face).sort((a,b)=>a.x-b.x).slice(0,6)
+  const people=seatOrder(heads).slice(0,6)
   if(!people.length||tail.length<2)return false
   const near=turns(tail.filter(f=>time-f.time<1440))
   const poses=[]

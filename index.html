@@ -7,11 +7,11 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <title>ことばのスケッチ</title>
-<meta name="description" content="話したことが、一枚の絵に。マイクか文字で始める、好きなテーマのグラフィックレコーディング。">
+<meta name="description" content="話したことが、一枚の絵に。マイク、オンライン会議、文字で始める、好きなテーマのグラフィックレコーディング。">
 <meta property="og:title" content="ことばのスケッチ">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="ja_JP">
-<meta property="og:description" content="話したことが、一枚の絵に。マイクでも文字でも、好きなテーマで始められる無料のグラレコ。">
+<meta property="og:description" content="話したことが、一枚の絵に。マイク、Google Meet、Zoom、文字から、好きなテーマで始められる無料のグラレコ。">
 <meta property="og:url" content="https://akihiro0038.github.io/kotoba-sketch/">
 <meta property="og:image" content="https://akihiro0038.github.io/kotoba-sketch/paper/workshop.webp">
 <meta property="og:image:alt" content="言葉を聞き合い、大きな紙に一緒に絵を描く三人">
@@ -19,6 +19,7 @@
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./style.css">
 <link rel="stylesheet" href="./studio.css">
+<link rel="stylesheet" href="./meeting.css">
 <link rel="preload" as="image" href="./paper/workshop.webp">
 <link rel="preload" href="./sketch/yomogi-japanese-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
@@ -45,6 +46,7 @@
      <button data-act="voice" class="primary start"><i data-icon="mic"></i>マイクで始める</button>
      <button data-act="text" class="outline start"><i data-icon="type"></i>文字で始める</button>
     </div>
+    <button data-act="meeting" class="onlineStart"><i data-icon="online"></i><span>オンライン会議で始める</span><small>Meet ・ Zoom</small><i data-icon="next"></i></button>
     <p class="privacy"><i data-icon="shield"></i>音声と映像はこの端末の中で処理します。</p>
     <div id="resume" hidden></div>
   </div>
@@ -61,6 +63,7 @@
 </div>
 <main id="studio" hidden>
  <button type="button" class="icon" data-act="exitFocus" aria-label="全画面を終了" title="全画面を終了" id="exitFocus" hidden><i data-icon="small"></i></button>
+ <button id="endInFocus" data-act="pause" class="stop" type="button" hidden><i data-icon="end"></i>共有を終了</button>
  <header id="toolbar" class="toolbar"></header>
  <div id="paperBox"><canvas id="sheet" role="img" aria-label="会話のグラレコ"></canvas><div id="welcome" hidden></div></div>
  <section id="feed" aria-label="最近の発言"></section>

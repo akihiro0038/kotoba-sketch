@@ -8,6 +8,22 @@ const dist=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])
 const hist=(a,q=.5)=>a.length?a.slice().sort((a,b)=>a-b)[Math.floor((a.length-1)*q)]:0
 const midColor=colors=>[0,1,2].map(i=>hist(colors.map(rgb=>rgb[i])))
 const light=([r,g,b])=>r*.27+g*.6+b*.13
+// Meeting layouts put small heads near the top and bottom edges as well as
+// in the centre. Keep the maximum cost per frame bounded on large monitors.
+export function seatViews(w,h,meeting=false){
+ const length=min(w,h),count=w>1.25*h?3:1
+ if(!meeting)return Array.from({length:count},(_,i)=>({
+  dx:count===1?0:round((w-length)*i/(count-1)),dy:round(.34*(h-length)),length
+ }))
+ const views=[{dx:round((w-length)/2),dy:round((h-length)/2),length}]
+ const size=max(1,round(length*.67))
+ const columns=min(4,max(2,Math.ceil(w/size)))
+ const rows=min(4,max(2,Math.ceil(h/size)))
+ for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+  views.push({dx:round((w-size)*x/(columns-1)),dy:round((h-size)*y/(rows-1)),length:size})
+ }
+ return views
+}
 export function landmarks(points,w,h){
  const xy=i=>[points[i].x*w,points[i].y*h]
  const l=middle(xy(33),xy(133)),r=middle(xy(362),xy(263))
@@ -68,6 +84,36 @@ function spectacles(face,pixel){
  const a=score(l),b=score(r)
  if(min(a.dark,b.dark)<.55||a.dark+b.dark<2.75)return 0
  return a.level+b.level>1.63?1:2
+}
+// A meeting grid often makes a segmentation mask too coarse for clothing.
+// Keep a clear face in the drawing using only a few local colour swatches.
+// Do not infer accessories or facial hair when that detail is missing.
+export function meetingSwatches(head,rgba,w,h){
+ const {x,y,edge:e,height:f,roll,yaw,l,r}=head
+ if(!rgba||!l||!r||!Number.isFinite(x+y+e+f+roll+yaw)||e<42||f<.82*e||f>1.8*e||
+    abs(yaw)>.35||abs(roll)>.7||x<.45*e||x>w-.45*e||y<.4*f||y>h-.42*f)return null
+ const eyeGap=dist(l,r)/e
+ if(!Number.isFinite(eyeGap)||eyeGap<.22||eyeGap>.73)return null
+ const patch=(u,v)=>{
+  const colors=[]
+  for(const a of [-.055,0,.055])for(const b of [-.04,0,.04]){
+   const xx=round(x+cos(roll)*(u+a)*e-sin(roll)*(v+b)*f)
+   const yy=round(y+sin(roll)*(u+a)*e+cos(roll)*(v+b)*f)
+   if(xx<0||xx>=w||yy<0||yy>=h)continue
+   const k=(yy*w+xx)*4
+   colors.push([rgba[k],rgba[k+1],rgba[k+2]])
+  }
+  return colors.length>=6?midColor(colors):null
+ }
+ const diff=(a,b)=>hypot(...a.map((v,i)=>v-b[i]))
+ const top=[patch(-.19,-.46),patch(0,-.48),patch(.19,-.46)].filter(Boolean)
+ const left=patch(-.39,.88),right=patch(.39,.88)
+ const jacket=left&&right&&diff(left,right)<90?midColor([left,right]):null
+ const hair=top.length>=2?midColor(top):null
+ const value=hair?light(hair):0
+ const warm=hair?hair[0]-hair[2]:0
+ const ink=value>166?4:value>95&&warm<20?3:value>77&&warm>=21?2:warm>13?1:0
+ return {cut:0,fringe:0,hair:ink,shirt:jacket?shade(jacket):0,glasses:0,beard:0}
 }
 export function costumeFor(head,mask,rgba,w,h){
  const {height:f,edge:e,x,y,roll}=head

@@ -4,14 +4,15 @@ import {manualScenes} from './sketch/lexicon.mjs'
 import {spot} from './drawing.mjs'
 import {revise} from './revise.mjs'
 import {fold} from './sketch/phrases.mjs'
+import {inputName} from './meeting.mjs'
 const option=(value,text,current)=>'<option value="'+esc(value)+'"'+(value===current?' selected':'')+'>'+esc(text)+'</option>'
 const sceneNames=new Map(manualScenes)
-export function checkWords(book,ink,apply,focus,onlyUnclear=false,guesses){
+export function checkWords(book,ink,apply,focus,onlyUnclear=false,guesses,online=false){
  const rows=ink.rows,titles=[...new Set(ink.stories.filter(v=>!v.notes.every(n=>n.uncertain)).map(v=>v.title))]
  const count=ink.context.overall.counts.uncertain
  let filter=onlyUnclear?'unclear':'all',query='',shown=80,scroll=0
  function list(){
-  modal('発言を見直す','<p class="hint">発言を選ぶと、聞き取りや話題、絵を直せます。</p>'+
+  modal('発言を見直す','<p class="hint">発言を選ぶと、聞き取りや話題、絵を直せます。'+(online?'会議での新しい発言は、一覧を開き直すと確認できます。':'')+'</p>'+
    '<div class="search"><input id="lookup" type="search" placeholder="発言や話題から探す" aria-label="発言や話題から探す" value="'+esc(query)+'">'+
    '<select id="topicFilter" aria-label="話題を絞り込む">'+option('all','すべての話題',filter)+
    option('unclear','要確認　'+count+'件',filter)+titles.map(t=>option('t/'+t,t,filter)).join('')+'</select></div>'+
@@ -22,6 +23,7 @@ export function checkWords(book,ink,apply,focus,onlyUnclear=false,guesses){
    const matches=rows.filter(x=>(filter==='all'||(filter==='unclear'?x.uncertain:'t/'+x.title===filter))&&(!q||fold(x.source+' '+x.title+' '+x.words).includes(q)))
    box.innerHTML=matches.length?matches.slice(0,shown).map(x=>'<button type="button" class="utterance" '+attr('seq',x.seq)+'>'+
     '<span class="index">'+x.seq+'</span><span class="excerpt"><span class="tags"><b>'+esc(x.title)+'</b>'+
+    (inputName(x.channel)?'<small class="origin">'+inputName(x.channel)+'</small>':'')+
     (x.uncertain?'<em>要確認</em>':'<small>'+roleNames[x.role]+'</small>')+
     '</span><span class="quoted">'+esc(x.source)+'</span></span>'+icon('pen')+'</button>').join('')+
     (shown<matches.length?button('nextRows','さらに表示（残り'+(matches.length-shown)+'件）','plus','link'):''):'<p class="muted">該当する発言はありません。</p>'
@@ -46,7 +48,7 @@ export function checkWords(book,ink,apply,focus,onlyUnclear=false,guesses){
   const labels=option('','自動（'+roleNames[row.role]+'）',entry.role)+Object.entries(roleNames).map(([k,t])=>option(k,t,entry.role)).join('')
   const canRename=ink.stories.some(s=>s.id===row.id&&s.count>1)
   modal('発言を直す','<div class="editnav">'+button('wordList','一覧','back','link')+
-   '<span class="hint">'+seq+' / '+rows.length+'</span>'+tool('earlier','前の発言','previous','',seq===1?'disabled':'')+
+   '<span class="hint">'+inputName(row.channel)+'　'+seq+' / '+rows.length+'</span>'+tool('earlier','前の発言','previous','',seq===1?'disabled':'')+
    tool('later','次の発言','next','',seq===rows.length?'disabled':'')+'</div>'+
    '<div class="evidence"><canvas id="mini" width="170" height="148" aria-hidden="true"></canvas><div>'+
     (row.uncertain?'<em>要確認</em> ':'')+'<strong>'+esc(row.title)+'</strong><p>'+esc(row.words)+'</p>'+

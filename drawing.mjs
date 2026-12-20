@@ -45,7 +45,7 @@ export async function png(plan,title){
  }finally{c.width=c.height=1}
 }
 export function renderer(canvas,box,onTap,onSettled){
- let page,scene,frame,width,height,focus,overall,times=new Map(),hover,table=[],playing=false
+ let page,scene,frame,width,height,focus,overall,times=new Map(),hover,table=[],playing=false,accent=null
  function draw(now){
   frame=null
   let moving=false
@@ -53,8 +53,8 @@ export function renderer(canvas,box,onTap,onSettled){
    moving=scene.draw(now)
    if(playing&&!scene.playing){playing=false;onSettled()}
   }else if(page&&focus){
-   moving=page.draw(focus,{now,times,table,overall,hover,instant:reduced()})?.writing
-   if(!moving)times.clear()
+   moving=page.draw(focus,{now,times,table,overall,hover,accent,instant:reduced()})?.writing
+   if(!moving){times.clear();accent=null}
   }
   if(moving)invalidate()
  }
@@ -75,11 +75,12 @@ export function renderer(canvas,box,onTap,onSettled){
  function dispose(){
   cancelAnimationFrame(frame);frame=null
   page?.dispose();scene?.dispose()
-  scene=page=focus=overall=hover=null;table=[];times.clear();playing=false
+  scene=page=focus=overall=hover=accent=null;table=[];times.clear();playing=false
  }
- function live(state,cast,seqs=[]){
+ function live(state,cast,seqs=[],speaker=null){
   if(scene)dispose()
   if(!page){page=makePage(canvas,art);resize()}
+  if(seqs.length||table!==cast)accent=speaker
   table=cast;overall=state.context.overall
   focus=liveView(posterStories(state.stories),state.context)
   const now=performance.now()

@@ -17,59 +17,72 @@ async function init(){
 // A distant group can be too small for the short-range face detector.
  // Sweep overlapping views of the same frame. Coordinates are converted
  // back to the one common table before spatial de-duplication.
-let tile,view
-function scanSeats(image,w,h){
+let tile,view,meeting=false
+let activeViews=[],lastGrid=-Infinity,gridW=0,gridH=0
+function scanSeats(image,w,h,at){
  const heads=[]
  if(!tile){tile=new OffscreenCanvas(320,320);view=tile.getContext('2d')}
- const length=Math.min(w,h),count=w>1.25*h?3:1
- for(let i=0;i<count;i++){
-  const dx=count===1?0:Math.round((w-length)*i/(count-1))
-  const dy=Math.round(.34*(h-length))
+ // Between full scans, recheck only the tiles containing faces. This
+ // avoids running the detector over an empty presentation slide at 5 Hz.
+ const refresh=!meeting||w!==gridW||h!==gridH||at-lastGrid>=850
+ if(refresh){lastGrid=at;gridW=w;gridH=h}
+ const views=refresh?api.seatViews(w,h,meeting):activeViews
+ for(const region of views){
+  const {dx,dy,length}=region
   view.drawImage(image,dx,dy,length,length,0,0,320,320)
   const list=faces.detect(tile).faceLandmarks
   for(const points of list){
    const head=api.landmarks(points,320,320)
-   const fit=Math.min(head.x,320-head.x)/head.edge
+   const fit=Math.min(head.x,320-head.x,...(meeting?[head.y,320-head.y]:[]))/head.edge
    if(fit<.34)continue
    const aspect=api.landmarks(points.map(p=>({x:(dx+p.x*length)/w,y:(dy+p.y*length)/h})),w,h)
    if(aspect.edge<20||aspect.height<21||aspect.height>2.1*aspect.edge)continue
    const other=heads.findIndex(p=>Math.hypot(p.x-aspect.x,p.y-aspect.y)<.5*Math.max(p.edge,aspect.edge))
-   if(other<0)heads.push({...aspect,fit})
-   else if(fit>heads[other].fit)heads[other]={...aspect,fit}
+   if(other<0)heads.push({...aspect,fit,region})
+   else if(fit>heads[other].fit)heads[other]={...aspect,fit,region}
   }
  }
  view.clearRect(0,0,320,320)
- return heads
+ if(!meeting)return heads
+ const selected=heads.sort((a,b)=>b.edge-a.edge).slice(0,6)
+ if(refresh)activeViews=[...new Set(selected.map(p=>p.region))]
+ else if(views.length&&!selected.length)lastGrid=-Infinity
+ return selected
 }
 function scan(image,at){
  const {width:w,height:h}=image
- const heads=scanSeats(image,w,h)
+ const heads=scanSeats(image,w,h,at)
  if(hands&&at-lastHandTime>(heads.length?211:315)){
   try{lastHands=api.palmPoints(hands.detectForVideo(image,at).landmarks,w,h);lastHandTime=at}
   catch{hands.close();hands=null;lastHands=[]}
  }
- if(colors&&heads.length&&(at-lastPaint>650||heads.length!==previous.length)){
+ if((colors||meeting)&&heads.length&&(at-lastPaint>650||heads.length!==previous.length)){
   let mask,rgba
   try{
    if(!surface||surface.width!==w||surface.height!==h){
     surface=new OffscreenCanvas(w,h);ctx=surface.getContext('2d',{willReadFrequently:true})
    }
-   colors.segmentForVideo(image,at,result=>{
-    const m=result.categoryMask
-    mask={width:m.width,height:m.height,data:m.getAsUint8Array().slice()}
-   })
+   if(colors)try{
+    colors.segmentForVideo(image,at,result=>{
+     const m=result.categoryMask
+     mask={width:m.width,height:m.height,data:m.getAsUint8Array().slice()}
+    })
+   }catch{colors.close();colors=null}
    ctx.drawImage(image,0,0)
    rgba=ctx.getImageData(0,0,w,h).data
-   for(const p of heads)p.costume=api.costumeFor(p,mask,rgba,w,h)
+   for(const p of heads){
+    p.costume=api.costumeFor(p,mask,rgba,w,h)
+    if(!p.costume&&meeting)p.costume=api.meetingSwatches(p,rgba,w,h)
+   }
    previous=heads.map(p=>({x:p.x,y:p.y,edge:p.edge,costume:p.costume}))
    lastPaint=at
-  }catch{colors.close();colors=null;previous=[]}
+  }catch{colors?.close();colors=null;previous=[]}
   finally{ctx?.clearRect(0,0,w,h);rgba?.fill(0);mask?.data.fill(0)}
  }else if(at-lastPaint<1100){
   for(const p of heads){
    const d=q=>Math.hypot(q.x-p.x,q.y-p.y)/(q.edge+p.edge)
    const same=previous.slice().sort((a,b)=>d(a)-d(b))[0]
-   if(same&&d(same)<.32)p.costume=same.costume
+   if(same&&d(same)<.32&&(!meeting||Math.abs(same.edge-p.edge)<.27*p.edge))p.costume=same.costume
   }
  }
  const fresh=at-lastHandTime<435?lastHands:[]
@@ -79,7 +92,7 @@ function scan(image,at){
 }
 self.onmessage=async({data})=>{
  try{
-  if(data.type==='start')await init()
+  if(data.type==='start'){meeting=!!data.meeting;await init()}
   else if(data.type==='scan')scan(data.image,data.at)
  }catch(e){self.postMessage({type:'error',reason:String(e.message||e).slice(0,230)})}
  finally{data.image?.close()}

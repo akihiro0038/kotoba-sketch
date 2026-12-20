@@ -21,6 +21,7 @@ function unpack(row,legacy){
   if(!text||text.length>500)throw Error('発言の長さを確認してください。')
   if(sensitive(text)&&!legacy)throw Error('個人情報の可能性がある行があるため読み込めません。')
   const row={text,at:Number.isFinite(e.at)?e.at:0}
+  if(e.channel==='meeting'||e.channel==='self')row.channel=e.channel
   if(e.edited===true)row.edited=true
   if(e.weak===true||text.includes('…'))row.weak=true
   for(const k of ['note','group'])if(typeof e[k]==='string'&&clean(e[k]))row[k]=clean(e[k]).slice(0,k==='group'?24:90)
